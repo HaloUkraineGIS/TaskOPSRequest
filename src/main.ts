@@ -16,7 +16,11 @@ import { initTable, refreshWrfsTable } from "./modules/table";
 import { initModal, openConfirmModal } from "./modules/modal";
 import { TaskRow } from "./config";
 
-setCalciteAssetPath("https://cdn.jsdelivr.net/npm/@esri/calcite-components@2.13.2/dist/calcite/assets");
+// Файли Calcite (іконки, t9n-переклади) копіюються в public/assets скриптом
+// scripts/copy-calcite-assets.mjs і роздаються з того ж домену, що й сайт —
+// це прибирає залежність від зовнішнього CDN і працює навіть за відсутності
+// доступу до jsdelivr з корпоративної мережі.
+setCalciteAssetPath(`${import.meta.env.BASE_URL}assets`);
 defineCalciteElements(window);
 
 esriConfig.assetsPath = "https://js.arcgis.com/4.34/@arcgis/core/assets";

@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "postinstall": "node scripts/copy-calcite-assets.mjs",
+    "predev": "node scripts/copy-calcite-assets.mjs",
+    "prebuild": "node scripts/copy-calcite-assets.mjs",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
