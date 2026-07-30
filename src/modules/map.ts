@@ -1,0 +1,93 @@
+import WebMap from "@arcgis/core/WebMap";
+import MapView from "@arcgis/core/views/MapView";
+import GraphicsLayer from "@arcgis/core/layers/GraphicsLayer";
+import Graphic from "@arcgis/core/Graphic";
+import Point from "@arcgis/core/geometry/Point";
+import { PORTAL_URL, WEBMAP_ITEM_ID } from "../config";
+
+let view: MapView | null = null;
+let taskMarkersLayer: GraphicsLayer | null = null;
+
+const MARKER_SYMBOL = {
+  type: "simple-marker",
+  style: "circle",
+  color: [0, 200, 210, 0.95],
+  size: 14,
+  outline: { color: [10, 20, 30, 1], width: 2 }
+} as const;
+
+const MARKER_SYMBOL_SAVED = {
+  type: "simple-marker",
+  style: "circle",
+  color: [80, 210, 120, 0.95],
+  size: 14,
+  outline: { color: [10, 20, 30, 1], width: 2 }
+} as const;
+
+export async function initMap(container: HTMLDivElement): Promise<MapView> {
+  const webmap = new WebMap({
+    portalItem: { id: WEBMAP_ITEM_ID, portal: { url: PORTAL_URL } as any }
+  });
+
+  view = new MapView({
+    container,
+    map: webmap,
+    ui: { components: ["zoom", "compass", "attribution"] }
+  });
+
+  await view.when();
+
+  taskMarkersLayer = new GraphicsLayer({ title: "Нові заявки (чернетка)" });
+  webmap.add(taskMarkersLayer);
+
+  return view;
+}
+
+/**
+ * Додає / оновлює маркер для рядка заявки на карті та наближує (zoom) до нього.
+ */
+export function upsertRowMarker(rowId: string, latitude: number, longitude: number, label: string): void {
+  if (!view || !taskMarkersLayer) return;
+
+  removeRowMarker(rowId);
+
+  const point = new Point({ latitude, longitude });
+  const graphic = new Graphic({
+    geometry: point,
+    symbol: MARKER_SYMBOL,
+    attributes: { rowId },
+    popupTemplate: {
+      title: label,
+      content: `Широта: ${latitude.toFixed(6)}<br>Довгота: ${longitude.toFixed(6)}`
+    }
+  });
+
+  taskMarkersLayer.add(graphic);
+
+  view.goTo(
+    { target: point, zoom: Math.max(view.zoom, 14) },
+    { duration: 800, easing: "ease-in-out" }
+  ).catch(() => {
+    /* ігноруємо AbortError при швидкому послідовному goTo */
+  });
+}
+
+export function removeRowMarker(rowId: string): void {
+  if (!taskMarkersLayer) return;
+  const existing = taskMarkersLayer.graphics.find((g) => g.attributes?.rowId === rowId);
+  if (existing) taskMarkersLayer.remove(existing);
+}
+
+export function markRowAsSaved(rowId: string): void {
+  if (!taskMarkersLayer) return;
+  const existing = taskMarkersLayer.graphics.find((g) => g.attributes?.rowId === rowId);
+  if (existing) existing.symbol = MARKER_SYMBOL_SAVED as any;
+}
+
+export function clearAllDraftMarkers(): void {
+  taskMarkersLayer?.removeAll();
+}
+
+export function getView(): MapView | null {
+  return view;
+}

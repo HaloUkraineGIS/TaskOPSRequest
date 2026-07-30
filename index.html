@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="uk" class="calcite-mode-dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskOps Request</title>
+  <link rel="icon" href="data:," />
+
+  <link rel="stylesheet" href="https://js.arcgis.com/4.34/esri/themes/dark/main.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@esri/calcite-components@2.13.2/dist/calcite/calcite.css" />
+
+  <script type="module" src="/src/main.ts"></script>
+</head>
+<body>
+  <calcite-shell content-behind>
+    <!-- Верхня панель -->
+    <header slot="header" class="app-header">
+      <div class="app-header__brand">
+        <span class="app-header__mark">TO</span>
+        <div class="app-header__titles">
+          <span class="app-header__title">TaskOps Request</span>
+          <span class="app-header__subtitle">Формування заявок на завдання</span>
+        </div>
+      </div>
+      <div class="app-header__status" id="wrfsStatus">
+        <calcite-loader inline label="Завантаження"></calcite-loader>
+        <span>Ініціалізація…</span>
+      </div>
+      <div class="app-header__user" id="userInfo" hidden>
+        <span id="userFullName"></span>
+        <calcite-button appearance="transparent" scale="s" icon-start="sign-out" id="signOutBtn">Вийти</calcite-button>
+      </div>
+    </header>
+
+    <!-- Основний layout: панель зліва (1/3) + карта справа (2/3) -->
+    <div class="app-layout">
+      <!-- ЛІВА ПАНЕЛЬ -->
+      <section class="side-panel" id="sidePanel">
+        <div class="side-panel__section side-panel__section--rows">
+          <div class="side-panel__section-header">
+            <h2>Нові завдання</h2>
+            <calcite-button id="addRowBtn" icon-start="plus" scale="m" width="auto">Додати завдання</calcite-button>
+          </div>
+          <div class="row-list" id="rowList">
+            <div class="row-list__empty" id="rowListEmpty">
+              Немає доданих рядків. Натисніть «Додати завдання», щоб почати.
+            </div>
+          </div>
+          <div class="side-panel__submit">
+            <calcite-button id="createBtn" width="full" scale="l" appearance="solid" icon-start="check-circle" disabled>
+              Створити (0)
+            </calcite-button>
+          </div>
+        </div>
+
+        <div class="side-panel__section side-panel__section--table">
+          <div class="side-panel__section-header side-panel__section-header--collapsible" id="tableToggle">
+            <h2>Створені заявки <span class="badge" id="wrfsCount">0</span></h2>
+            <calcite-icon icon="chevron-up" scale="s" id="tableToggleIcon"></calcite-icon>
+          </div>
+          <div class="table-wrap" id="tableWrap">
+            <div class="table-scroll">
+              <table class="wrfs-table" id="wrfsTable">
+                <thead>
+                  <tr id="wrfsTableHead"></tr>
+                </thead>
+                <tbody id="wrfsTableBody"></tbody>
+              </table>
+            </div>
+            <div class="table-empty" id="tableEmpty" hidden>Заявок ще немає.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- КАРТА -->
+      <section class="map-panel">
+        <div id="mapView" class="map-view"></div>
+      </section>
+    </div>
+  </calcite-shell>
+
+  <!-- Шаблон одного рядка форми (клонується скриптом) -->
+  <template id="rowTemplate">
+    <div class="task-row" data-row-id="">
+      <div class="task-row__index"></div>
+      <div class="task-row__fields">
+        <calcite-label scale="s">
+          Код завдання
+          <calcite-combobox placeholder="Оберіть task_code" selection-mode="single" class="field-task-code"></calcite-combobox>
+        </calcite-label>
+
+        <calcite-label scale="s">
+          Дата до
+          <calcite-input-date-picker class="field-date-to"></calcite-input-date-picker>
+        </calcite-label>
+
+        <div class="task-row__checks">
+          <calcite-label layout="inline" scale="s">
+            <calcite-checkbox class="field-taskbook"></calcite-checkbox>
+            Книга завдань
+          </calcite-label>
+          <calcite-label layout="inline" scale="s">
+            <calcite-checkbox class="field-casevac"></calcite-checkbox>
+            CASEVAC
+          </calcite-label>
+          <calcite-label layout="inline" scale="s">
+            <calcite-checkbox class="field-resurvey"></calcite-checkbox>
+            Повторне обстеження
+          </calcite-label>
+          <calcite-label layout="inline" scale="s">
+            <calcite-checkbox class="field-security-check"></calcite-checkbox>
+            Перевірка безпеки
+          </calcite-label>
+        </div>
+
+        <div class="task-row__meta" hidden>
+          <!-- Приховані авто-поля з ReFS, показуються тільки як текст-підказка -->
+          <span class="task-row__meta-item field-meta-name"></span>
+          <span class="task-row__meta-item field-meta-coords"></span>
+        </div>
+      </div>
+      <calcite-action class="task-row__remove" icon="trash" text="Видалити рядок" scale="s"></calcite-action>
+    </div>
+  </template>
+
+  <!-- Модальне вікно підтвердження -->
+  <calcite-modal id="confirmModal" aria-labelledby="confirmModalTitle" scale="l">
+    <div slot="header" id="confirmModalTitle">Підтвердження заявки</div>
+    <div slot="content">
+      <p class="confirm-modal__intro">
+        Перевірте перелік завдань перед надсиланням. Після підтвердження всі рядки будуть
+        створені в сервісі одним запитом (спільний ідентифікатор заявки — <code id="confirmGrId"></code>).
+      </p>
+      <div class="table-scroll table-scroll--modal">
+        <table class="wrfs-table" id="confirmTable">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Код завдання</th>
+              <th>Назва</th>
+              <th>Дата до</th>
+              <th>Книга завдань</th>
+              <th>CASEVAC</th>
+              <th>Повт. обстеж.</th>
+              <th>Перев. безпеки</th>
+            </tr>
+          </thead>
+          <tbody id="confirmTableBody"></tbody>
+        </table>
+      </div>
+      <div id="confirmResult" class="confirm-modal__result" hidden></div>
+    </div>
+    <calcite-button slot="secondary" appearance="outline" width="full" id="confirmCancelBtn">Скасувати</calcite-button>
+    <calcite-button slot="primary" width="full" icon-start="check" id="confirmSubmitBtn">Підтвердити й надіслати</calcite-button>
+  </calcite-modal>
+
+  <!-- Екран завантаження / логіну -->
+  <div id="bootOverlay" class="boot-overlay">
+    <div class="boot-overlay__card">
+      <div class="boot-overlay__mark">TO</div>
+      <h1>TaskOps Request</h1>
+      <p id="bootMessage">Перевірка автентифікації…</p>
+      <calcite-loader id="bootLoader" label="Завантаження"></calcite-loader>
+      <calcite-button id="bootLoginBtn" hidden icon-start="sign-in" width="full">Увійти через SSO</calcite-button>
+    </div>
+  </div>
+</body>
+</html>
