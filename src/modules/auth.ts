@@ -46,7 +46,7 @@ export async function ensureSignedIn(): Promise<CurrentUser> {
   const user = portalInstance.user;
   return {
     username: user?.username ?? "unknown",
-    fullName: user?.fullName ?? user?.username ?? "Користувач",
+    fullName: user?.fullName ?? user?.username ?? "User",
     email: user?.email ?? null,
     thumbnailUrl: user?.thumbnailUrl ?? null
   };

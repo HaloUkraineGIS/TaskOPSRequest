@@ -37,7 +37,7 @@ function formatRequestGrId(rawUuid: string, layer: FeatureLayer): string {
   return rawUuid;
 }
 
-/** Читає повний список уже створених заявок для нижньої таблиці (сортовано за найновішими). */
+/** Читає повний список уже створених заявок для нижньої таблиці (сортовано за датою створення). */
 export async function fetchWrfsRows(): Promise<Record<string, any>[]> {
   const layer = await loadWrfsLayer();
   const query = new Query({
@@ -45,7 +45,7 @@ export async function fetchWrfsRows(): Promise<Record<string, any>[]> {
     outFields: ["*"],
     returnGeometry: false,
     num: 2000,
-    orderByFields: [`${layer.objectIdField} DESC`]
+    orderByFields: ["created_date DESC"]
   });
   const result = await layer.queryFeatures(query);
   return result.features.map((f) => f.attributes);
@@ -144,7 +144,7 @@ export async function submitTaskRows(rows: TaskRow[], requestGrId: string, unit:
 }
 
 function describeEditError(error: any): string {
-  if (!error) return "Невідома помилка";
+  if (!error) return "Unknown error";
   if (typeof error === "string") return error;
   return error.message || error.description || JSON.stringify(error);
 }

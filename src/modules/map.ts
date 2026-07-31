@@ -40,15 +40,15 @@ export async function initMap(container: HTMLDivElement): Promise<MapView> {
 
   await view.when();
 
-  taskMarkersLayer = new GraphicsLayer({ title: "Нові заявки (чернетка)" });
+  taskMarkersLayer = new GraphicsLayer({ title: "New task requests (draft)" });
   webmap.add(taskMarkersLayer);
 
   const layerList = new LayerList({ view });
   const layerListExpand = new Expand({
     view,
     content: layerList,
-    expandTooltip: "Шари карти",
-    collapseTooltip: "Згорнути список шарів",
+    expandTooltip: "Map layers",
+    collapseTooltip: "Collapse layer list",
     expandIcon: "layers"
   });
   view.ui.add(layerListExpand, "top-right");
@@ -79,7 +79,7 @@ export function upsertRowMarker(rowId: string, latitude: number, longitude: numb
     attributes: { rowId },
     popupTemplate: {
       title: label,
-      content: `Широта: ${latitude.toFixed(6)}<br>Довгота: ${longitude.toFixed(6)}`
+      content: `Latitude: ${latitude.toFixed(6)}<br>Longitude: ${longitude.toFixed(6)}`
     }
   });
 

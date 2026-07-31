@@ -1,20 +1,20 @@
 import { fetchWrfsRows } from "./wrfs";
 
-const COLUMNS: { field: string; label: string; type?: "bool" | "date" }[] = [
-  { field: "created_date", label: "Дата створення", type: "date" },
-  { field: "created_user", label: "Автор" },
-  { field: "unit", label: "Зона відповідальності" },
-  { field: "task_code", label: "Код завдання" },
-  { field: "task_name", label: "Назва" },
-  { field: "task_type_name", label: "Тип" },
-  { field: "date_to", label: "Дата до", type: "date" },
-  { field: "taskbook", label: "Книга завдань", type: "bool" },
+const COLUMNS: { field: string; label: string; type?: "bool" | "date" | "datetime" }[] = [
+  { field: "created_date", label: "Created", type: "datetime" },
+  { field: "created_user", label: "Created by" },
+  { field: "unit", label: "Unit (region)" },
+  { field: "task_code", label: "Task code" },
+  { field: "task_name", label: "Name" },
+  { field: "task_type_name", label: "Type" },
+  { field: "date_to", label: "Date to", type: "date" },
+  { field: "taskbook", label: "Taskbook", type: "bool" },
   { field: "casevac", label: "CASEVAC", type: "bool" },
-  { field: "resurvey", label: "Повт. обстеж.", type: "bool" },
-  { field: "security_check", label: "Перев. безпеки", type: "bool" }
+  { field: "resurvey", label: "Resurvey", type: "bool" },
+  { field: "security_check", label: "Security check", type: "bool" }
 ];
 
-/** Значення "так" підтримується у форматі "yes" (поточний) і 1/true (старі записи, до фікса). */
+/** "Yes" is supported both in the current text format ("yes") and legacy 1/true (pre-fix records). */
 function isYesValue(raw: unknown): boolean {
   if (raw === null || raw === undefined) return false;
   if (typeof raw === "string") return raw.trim().toLowerCase() === "yes";
@@ -25,7 +25,17 @@ function formatDate(raw: unknown): string {
   if (!raw) return "—";
   const date = new Date(raw as number);
   if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleDateString("uk-UA");
+  return date.toLocaleDateString("en-GB");
+}
+
+/** Date + time as DD/MM/YYYY HH:MM (24-hour clock). */
+function formatDateTime(raw: unknown): string {
+  if (!raw) return "—";
+  const date = new Date(raw as number);
+  if (Number.isNaN(date.getTime())) return "—";
+  const datePart = date.toLocaleDateString("en-GB");
+  const timePart = date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });
+  return `${datePart} ${timePart}`;
 }
 
 let headEl: HTMLElement;
@@ -72,7 +82,10 @@ export async function refreshWrfsTable(): Promise<void> {
         if (col.type === "bool") {
           const isYes = isYesValue(raw);
           const casevacClass = col.field === "casevac" && isYes ? " is-casevac" : "";
-          return `<td class="${isYes ? "cell-bool-yes" : ""}${casevacClass}">${isYes ? "Так" : "—"}</td>`;
+          return `<td class="${isYes ? "cell-bool-yes" : ""}${casevacClass}">${isYes ? "Yes" : "—"}</td>`;
+        }
+        if (col.type === "datetime") {
+          return `<td>${formatDateTime(raw)}</td>`;
         }
         if (col.type === "date") {
           return `<td>${formatDate(raw)}</td>`;

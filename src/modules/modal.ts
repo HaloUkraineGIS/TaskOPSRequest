@@ -37,16 +37,16 @@ export function openConfirmModal(rows: TaskRow[]): void {
 
   bodyEl.innerHTML = pendingRows
     .map((row, i) => {
-      const dateStr = row.date_to ? new Date(row.date_to).toLocaleDateString("uk-UA") : "—";
+      const dateStr = row.date_to ? new Date(row.date_to).toLocaleDateString("en-GB") : "—";
       return `<tr>
         <td>${i + 1}</td>
         <td>${row.task_code ?? "—"}</td>
         <td>${row.refsData?.task_name ?? "—"}</td>
         <td>${dateStr}</td>
-        <td>${row.taskbook ? "Так" : "—"}</td>
-        <td>${row.casevac ? "Так" : "—"}</td>
-        <td>${row.resurvey ? "Так" : "—"}</td>
-        <td>${row.security_check ? "Так" : "—"}</td>
+        <td>${row.taskbook ? "Yes" : "—"}</td>
+        <td>${row.casevac ? "Yes" : "—"}</td>
+        <td>${row.resurvey ? "Yes" : "—"}</td>
+        <td>${row.security_check ? "Yes" : "—"}</td>
       </tr>`;
     })
     .join("");
@@ -66,10 +66,10 @@ async function handleSubmit(): Promise<void> {
   if (summary.permissionDenied) {
     resultEl.classList.add("state-error");
     resultEl.innerHTML =
-      "<strong>Немає прав на створення завдань.</strong><br>Ваш обліковий запис не має повноважень редагування у сервісі WrFS. Зверніться до адміністратора ArcGIS Enterprise для отримання доступу.";
+      "<strong>You don't have permission to create tasks.</strong><br>Your account doesn't have edit rights on the WrFS service. Contact your ArcGIS Enterprise administrator to request access.";
   } else if (summary.success) {
     resultEl.classList.add("state-success");
-    resultEl.innerHTML = `<strong>Готово.</strong> Успішно створено ${summary.rows.length} завдань(-я).`;
+    resultEl.innerHTML = `<strong>Done.</strong> Successfully created ${summary.rows.length} task(s).`;
 
     for (const r of summary.rows) markRowAsSaved(r.rowId);
     removeRowsById(pendingRows.map((r) => r.rowId));
@@ -79,7 +79,7 @@ async function handleSubmit(): Promise<void> {
   } else {
     const failed = summary.rows.filter((r) => !r.success);
     resultEl.classList.add("state-partial");
-    resultEl.innerHTML = `<strong>Частково виконано.</strong> Не вдалось створити ${failed.length} з ${summary.rows.length}:
+    resultEl.innerHTML = `<strong>Partially completed.</strong> Failed to create ${failed.length} of ${summary.rows.length}:
       <ul>${failed.map((f) => `<li>${f.taskCode ?? "—"}: ${f.error}</li>`).join("")}</ul>`;
 
     const okIds = summary.rows.filter((r) => r.success).map((r) => r.rowId);

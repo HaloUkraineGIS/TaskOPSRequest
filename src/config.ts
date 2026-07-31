@@ -7,7 +7,7 @@ export const PORTAL_URL = "https://gis.htgoims.org/portal";
 
 // OAuth 2.0 Application (Authorization Code Flow + PKCE, БЕЗ client secret —
 // secret у SPA використовувати не можна, оскільки код виконується в браузері користувача).
-export const OAUTH_APP_ID = "B20ugK5LdiIAs3Px";
+export const OAUTH_APP_ID = "I2nM1oIsuu2NcMi9";
 
 // Готова Web Map, підготовлена в ArcGIS Enterprise
 export const WEBMAP_ITEM_ID = "14392a78de604a73a2557a378afc2927";

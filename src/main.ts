@@ -32,7 +32,6 @@ const bootMessage = document.getElementById("bootMessage") as HTMLElement;
 const bootLoader = document.getElementById("bootLoader") as HTMLElement;
 const bootLoginBtn = document.getElementById("bootLoginBtn") as HTMLElement;
 
-const wrfsStatusEl = document.getElementById("wrfsStatus") as HTMLElement;
 const userInfoEl = document.getElementById("userInfo") as HTMLElement;
 const userFullNameEl = document.getElementById("userFullName") as HTMLElement;
 const signOutBtn = document.getElementById("signOutBtn") as HTMLElement;
@@ -44,18 +43,18 @@ async function bootstrap(): Promise<void> {
   try {
     registerOAuth();
 
-    bootMessage.textContent = "Перевірка сесії ArcGIS Enterprise (SSO)…";
+    bootMessage.textContent = "Checking ArcGIS Enterprise session (SSO)…";
     const user = await ensureSignedIn();
 
-    // Якщо код дійшов сюди — редиректу не сталось, сесія вже активна.
+    // If we reach this point, there was no redirect — the session is already active.
     userFullNameEl.textContent = user.fullName;
     userInfoEl.hidden = false;
 
-    bootMessage.textContent = "Завантаження довідників (ReFS, зони відповідальності)…";
+    bootMessage.textContent = "Loading reference data (task catalog, units)…";
     await Promise.all([loadRefsCache(), loadZones()]);
     computeZoneTaskCodes();
 
-    bootMessage.textContent = "Ініціалізація карти…";
+    bootMessage.textContent = "Initializing map…";
     const mapContainer = document.getElementById("mapView") as HTMLDivElement;
     await initMap(mapContainer);
 
@@ -72,14 +71,13 @@ async function bootstrap(): Promise<void> {
 
     signOutBtn.addEventListener("click", () => signOut());
 
-    wrfsStatusEl.hidden = true;
     bootOverlay.classList.add("is-hidden");
     bootOverlay.style.display = "none";
   } catch (err) {
-    console.error("Помилка ініціалізації застосунку:", err);
+    console.error("Application initialization error:", err);
     bootLoader.hidden = true;
     bootMessage.textContent =
-      "Не вдалося увійти або підключитись до сервісів ArcGIS Enterprise. Перевірте з'єднання з мережею/VPN та спробуйте ще раз.";
+      "Failed to sign in or connect to ArcGIS Enterprise services. Check your network/VPN connection and try again.";
     bootLoginBtn.hidden = false;
     bootLoginBtn.addEventListener("click", () => window.location.reload());
   }
@@ -111,7 +109,7 @@ function initResizers(): void {
   const sideResizer = document.getElementById("sideResizer") as HTMLElement;
   makeResizable(sidePanel, sideResizer, {
     axis: "horizontal",
-    min: 320,
+    min: 420,
     max: () => window.innerWidth * 0.6
   });
 
@@ -126,7 +124,7 @@ function initResizers(): void {
 
 function handleRowsChange(rows: TaskRow[]): void {
   const completeCount = rows.filter(isRowComplete).length;
-  createBtn.textContent = `Створити (${completeCount})`;
+  createBtn.textContent = `Submit (${completeCount})`;
   createBtn.disabled = completeCount === 0 || completeCount !== rows.length;
 }
 
