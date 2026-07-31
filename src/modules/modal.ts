@@ -1,7 +1,7 @@
 import { TaskRow } from "../config";
 import { submitTaskRows } from "./wrfs";
 import { markRowAsSaved } from "./map";
-import { removeRowsById } from "./panel";
+import { removeRowsById, getActiveZoneName } from "./panel";
 import { refreshWrfsTable } from "./table";
 
 let modalEl: any;
@@ -59,7 +59,7 @@ async function handleSubmit(): Promise<void> {
   submitBtn.loading = true;
   submitBtn.disabled = true;
 
-  const summary = await submitTaskRows(pendingRows, pendingGrId);
+  const summary = await submitTaskRows(pendingRows, pendingGrId, getActiveZoneName() ?? "");
 
   resultEl.hidden = false;
 

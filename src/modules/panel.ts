@@ -1,6 +1,6 @@
 import { TaskRow } from "../config";
 import { getAllTaskCodes, getRefsRecord } from "./refs";
-import { removeRowMarker, upsertRowMarker } from "./map";
+import { removeRowMarker, upsertRowMarker, clearAllDraftMarkers } from "./map";
 
 type ChangeListener = (rows: TaskRow[]) => void;
 
@@ -10,13 +10,38 @@ const listeners: ChangeListener[] = [];
 let rowListEl: HTMLElement;
 let rowListEmptyEl: HTMLElement;
 let rowTemplate: HTMLTemplateElement;
+let addRowBtn: HTMLElement;
+
+let activeZoneName: string | null = null;
+let activeZoneCodes: Set<string> | null = null;
 
 export function initPanel(): void {
   rowListEl = document.getElementById("rowList") as HTMLElement;
   rowListEmptyEl = document.getElementById("rowListEmpty") as HTMLElement;
   rowTemplate = document.getElementById("rowTemplate") as HTMLTemplateElement;
+  addRowBtn = document.getElementById("addRowBtn") as HTMLElement;
 
-  document.getElementById("addRowBtn")!.addEventListener("click", addRow);
+  addRowBtn.addEventListener("click", addRow);
+}
+
+/**
+ * Викликається при зміні зони відповідальності у верхньому селекті.
+ * Активує можливість додавання рядків, звужує список task_code до тих,
+ * що географічно потрапляють у зону, і очищує вже додані (незбережені) рядки,
+ * оскільки вони належали до попередньої зони.
+ */
+export function setActiveZone(zoneName: string, codes: Set<string>): void {
+  activeZoneName = zoneName;
+  activeZoneCodes = codes;
+
+  clearAllDraftMarkers();
+  for (const row of [...rows]) removeRow(row.rowId);
+
+  addRowBtn.removeAttribute("disabled");
+}
+
+export function getActiveZoneName(): string | null {
+  return activeZoneName;
 }
 
 export function onRowsChange(fn: ChangeListener): void {
@@ -47,6 +72,8 @@ function currentlySelectedCodes(excludeRowId?: string): Set<string> {
 }
 
 export function addRow(): void {
+  if (!activeZoneName) return; // захист: без обраної зони додавання заблоковане й у UI
+
   const rowId = crypto.randomUUID();
   const row: TaskRow = {
     rowId,
@@ -65,9 +92,11 @@ export function addRow(): void {
   rowEl.dataset.rowId = rowId;
 
   const combobox = rowEl.querySelector(".field-task-code") as any;
-  const allCodes = getAllTaskCodes();
+  const availableCodes = activeZoneCodes && activeZoneCodes.size > 0
+    ? Array.from(activeZoneCodes).sort()
+    : getAllTaskCodes();
   const taken = currentlySelectedCodes(rowId);
-  for (const code of allCodes) {
+  for (const code of availableCodes) {
     const item = document.createElement("calcite-combobox-item");
     item.setAttribute("value", code);
     item.setAttribute("text-label", code);
@@ -163,6 +192,11 @@ export function getRows(): TaskRow[] {
   return rows;
 }
 
+/**
+ * Рядок вважається завершеним, коли: обрано код завдання, заповнено дату "до"
+ * і позначено хоча б один із чотирьох чекбоксів.
+ */
 export function isRowComplete(row: TaskRow): boolean {
-  return !!row.task_code && !!row.refsData;
+  const hasAtLeastOneFlag = row.taskbook || row.casevac || row.resurvey || row.security_check;
+  return !!row.task_code && !!row.refsData && !!row.date_to && hasAtLeastOneFlag;
 }

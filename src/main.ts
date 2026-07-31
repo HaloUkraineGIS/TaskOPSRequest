@@ -10,10 +10,12 @@ import esriConfig from "@arcgis/core/config";
 
 import { registerOAuth, ensureSignedIn, signOut } from "./modules/auth";
 import { loadRefsCache } from "./modules/refs";
-import { initMap } from "./modules/map";
-import { initPanel, onRowsChange, getRows, isRowComplete } from "./modules/panel";
+import { initMap, zoomToZone } from "./modules/map";
+import { initPanel, onRowsChange, getRows, isRowComplete, setActiveZone } from "./modules/panel";
 import { initTable, refreshWrfsTable } from "./modules/table";
 import { initModal, openConfirmModal } from "./modules/modal";
+import { loadZones, computeZoneTaskCodes, getZones, getZoneGeometry, getTaskCodesForZone } from "./modules/zones";
+import { makeResizable } from "./modules/resizable";
 import { TaskRow } from "./config";
 
 // Файли Calcite (іконки, t9n-переклади) копіюються в public/assets скриптом
@@ -36,6 +38,7 @@ const userFullNameEl = document.getElementById("userFullName") as HTMLElement;
 const signOutBtn = document.getElementById("signOutBtn") as HTMLElement;
 
 const createBtn = document.getElementById("createBtn") as any;
+const zoneSelect = document.getElementById("zoneSelect") as any;
 
 async function bootstrap(): Promise<void> {
   try {
@@ -48,8 +51,9 @@ async function bootstrap(): Promise<void> {
     userFullNameEl.textContent = user.fullName;
     userInfoEl.hidden = false;
 
-    bootMessage.textContent = "Завантаження довідника завдань (ReFS)…";
-    await loadRefsCache();
+    bootMessage.textContent = "Завантаження довідників (ReFS, зони відповідальності)…";
+    await Promise.all([loadRefsCache(), loadZones()]);
+    computeZoneTaskCodes();
 
     bootMessage.textContent = "Ініціалізація карти…";
     const mapContainer = document.getElementById("mapView") as HTMLDivElement;
@@ -58,6 +62,8 @@ async function bootstrap(): Promise<void> {
     initPanel();
     initTable();
     initModal();
+    initZoneSelect();
+    initResizers();
 
     await refreshWrfsTable();
 
@@ -77,6 +83,45 @@ async function bootstrap(): Promise<void> {
     bootLoginBtn.hidden = false;
     bootLoginBtn.addEventListener("click", () => window.location.reload());
   }
+}
+
+function initZoneSelect(): void {
+  const zones = getZones();
+  for (const zone of zones) {
+    const option = document.createElement("calcite-option");
+    option.setAttribute("value", zone.name);
+    option.textContent = zone.name;
+    zoneSelect.appendChild(option);
+  }
+
+  zoneSelect.addEventListener("calciteSelectChange", () => {
+    const zoneName: string = zoneSelect.value;
+    if (!zoneName) return;
+
+    const geometry = getZoneGeometry(zoneName);
+    const codes = getTaskCodesForZone(zoneName);
+
+    setActiveZone(zoneName, codes);
+    if (geometry) zoomToZone(geometry);
+  });
+}
+
+function initResizers(): void {
+  const sidePanel = document.getElementById("sidePanel") as HTMLElement;
+  const sideResizer = document.getElementById("sideResizer") as HTMLElement;
+  makeResizable(sidePanel, sideResizer, {
+    axis: "horizontal",
+    min: 320,
+    max: () => window.innerWidth * 0.6
+  });
+
+  const bottomPanel = document.getElementById("bottomPanel") as HTMLElement;
+  const bottomResizer = document.getElementById("bottomResizer") as HTMLElement;
+  makeResizable(bottomPanel, bottomResizer, {
+    axis: "vertical",
+    min: 140,
+    max: () => window.innerHeight * 0.75
+  });
 }
 
 function handleRowsChange(rows: TaskRow[]): void {

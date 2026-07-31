@@ -20,6 +20,14 @@ export const REFS_URL =
 export const WRFS_URL =
   "https://gis-services.htgoims.org/arcgis/rest/services/ukraine/ukr_task_ops_request/FeatureServer/0";
 
+// Зони відповідальності (полігони областей) — статичний довідковий шар,
+// використовується для: 1) обов'язкового вибору зони у лівій панелі,
+// 2) призумлення карти, 3) фільтрації task_code із ReFS по належності точки
+// до полігону, 4) заповнення поля unit у WrFS.
+export const ZONES_URL =
+  "https://gis.htgoims.org/server/rest/services/Hosted/ukr_regional_operating_areas/FeatureServer/0";
+export const ZONE_NAME_FIELD = "name";
+
 // Поля, які підтягуються з ReFS автоматично (приховано) при виборі task_code
 export const REFS_OUT_FIELDS = [
   "task_id",

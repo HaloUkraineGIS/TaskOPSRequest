@@ -68,19 +68,22 @@ export interface ApplyEditsSummary {
 /**
  * Масове створення об'єктів у WrFS на основі рядків заявки.
  * requestGrId — один спільний UUID для всієї пачки, генерується перед викликом.
+ * unit — назва обраної зони відповідальності, записується в однойменне поле для всіх рядків.
  */
-export async function submitTaskRows(rows: TaskRow[], requestGrId: string): Promise<ApplyEditsSummary> {
+export async function submitTaskRows(rows: TaskRow[], requestGrId: string, unit: string): Promise<ApplyEditsSummary> {
   const layer = await loadWrfsLayer();
   const grIdValue = formatRequestGrId(requestGrId, layer);
 
   const graphics = rows.map((row) => {
     const attrs: Record<string, any> = {
       request_gr_id: grIdValue,
+      unit,
       task_code: row.task_code,
-      taskbook: row.taskbook ? 1 : 0,
-      casevac: row.casevac ? 1 : 0,
-      resurvey: row.resurvey ? 1 : 0,
-      security_check: row.security_check ? 1 : 0,
+      // Текстові домени Yes/No замість 0/1: позначене -> "yes", непозначене -> null
+      taskbook: row.taskbook ? "yes" : null,
+      casevac: row.casevac ? "yes" : null,
+      resurvey: row.resurvey ? "yes" : null,
+      security_check: row.security_check ? "yes" : null,
       date_to: row.date_to
     };
 

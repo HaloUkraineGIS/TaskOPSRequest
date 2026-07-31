@@ -3,6 +3,9 @@ import MapView from "@arcgis/core/views/MapView";
 import GraphicsLayer from "@arcgis/core/layers/GraphicsLayer";
 import Graphic from "@arcgis/core/Graphic";
 import Point from "@arcgis/core/geometry/Point";
+import Polygon from "@arcgis/core/geometry/Polygon";
+import LayerList from "@arcgis/core/widgets/LayerList";
+import Expand from "@arcgis/core/widgets/Expand";
 import { PORTAL_URL, WEBMAP_ITEM_ID } from "../config";
 
 let view: MapView | null = null;
@@ -40,7 +43,25 @@ export async function initMap(container: HTMLDivElement): Promise<MapView> {
   taskMarkersLayer = new GraphicsLayer({ title: "Нові заявки (чернетка)" });
   webmap.add(taskMarkersLayer);
 
+  const layerList = new LayerList({ view });
+  const layerListExpand = new Expand({
+    view,
+    content: layerList,
+    expandTooltip: "Шари карти",
+    collapseTooltip: "Згорнути список шарів",
+    expandIcon: "layers"
+  });
+  view.ui.add(layerListExpand, "top-right");
+
   return view;
+}
+
+/** Наближує карту до полігону обраної зони відповідальності. */
+export function zoomToZone(geometry: Polygon): void {
+  if (!view) return;
+  view.goTo({ target: geometry }, { duration: 900, easing: "ease-in-out" }).catch(() => {
+    /* ігноруємо AbortError при швидкому послідовному goTo */
+  });
 }
 
 /**

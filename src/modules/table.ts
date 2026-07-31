@@ -1,15 +1,12 @@
 import { fetchWrfsRows } from "./wrfs";
 
 const COLUMNS: { field: string; label: string; type?: "bool" | "date" }[] = [
-  { field: "request_gr_id", label: "ID заявки" },
+  { field: "created_date", label: "Дата створення", type: "date" },
+  { field: "created_user", label: "Автор" },
+  { field: "unit", label: "Зона відповідальності" },
   { field: "task_code", label: "Код завдання" },
   { field: "task_name", label: "Назва" },
   { field: "task_type_name", label: "Тип" },
-  { field: "oblast", label: "Область" },
-  { field: "rayon", label: "Район" },
-  { field: "council", label: "Громада" },
-  { field: "locality", label: "Населений пункт" },
-  { field: "area_surveyed_m2", label: "Площа, м²" },
   { field: "date_to", label: "Дата до", type: "date" },
   { field: "taskbook", label: "Книга завдань", type: "bool" },
   { field: "casevac", label: "CASEVAC", type: "bool" },
@@ -17,13 +14,27 @@ const COLUMNS: { field: string; label: string; type?: "bool" | "date" }[] = [
   { field: "security_check", label: "Перев. безпеки", type: "bool" }
 ];
 
+/** Значення "так" підтримується у форматі "yes" (поточний) і 1/true (старі записи, до фікса). */
+function isYesValue(raw: unknown): boolean {
+  if (raw === null || raw === undefined) return false;
+  if (typeof raw === "string") return raw.trim().toLowerCase() === "yes";
+  return raw === 1 || raw === true;
+}
+
+function formatDate(raw: unknown): string {
+  if (!raw) return "—";
+  const date = new Date(raw as number);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleDateString("uk-UA");
+}
+
 let headEl: HTMLElement;
 let bodyEl: HTMLElement;
 let countEl: HTMLElement;
 let emptyEl: HTMLElement;
 let toggleEl: HTMLElement;
 let toggleIconEl: HTMLElement;
-let sectionEl: HTMLElement;
+let bottomPanelEl: HTMLElement;
 
 export function initTable(): void {
   headEl = document.getElementById("wrfsTableHead") as HTMLElement;
@@ -32,13 +43,14 @@ export function initTable(): void {
   emptyEl = document.getElementById("tableEmpty") as HTMLElement;
   toggleEl = document.getElementById("tableToggle") as HTMLElement;
   toggleIconEl = document.getElementById("tableToggleIcon") as HTMLElement;
-  sectionEl = toggleEl.closest(".side-panel__section--table") as HTMLElement;
+  bottomPanelEl = document.getElementById("bottomPanel") as HTMLElement;
 
   headEl.innerHTML = COLUMNS.map((c) => `<th>${c.label}</th>`).join("");
 
   toggleEl.addEventListener("click", () => {
-    const collapsed = sectionEl.classList.toggle("is-collapsed");
-    toggleIconEl.setAttribute("icon", collapsed ? "chevron-down" : "chevron-up");
+    const collapsed = bottomPanelEl.classList.toggle("is-collapsed");
+    toggleIconEl.setAttribute("icon", collapsed ? "chevron-up" : "chevron-down");
+    document.getElementById("bottomResizer")?.classList.toggle("is-disabled", collapsed);
   });
 }
 
@@ -58,12 +70,12 @@ export async function refreshWrfsTable(): Promise<void> {
       const cells = COLUMNS.map((col) => {
         const raw = row[col.field];
         if (col.type === "bool") {
-          const isYes = raw === 1 || raw === true || raw === "Yes";
+          const isYes = isYesValue(raw);
           const casevacClass = col.field === "casevac" && isYes ? " is-casevac" : "";
           return `<td class="${isYes ? "cell-bool-yes" : ""}${casevacClass}">${isYes ? "Так" : "—"}</td>`;
         }
         if (col.type === "date") {
-          return `<td>${raw ? new Date(raw).toLocaleDateString("uk-UA") : "—"}</td>`;
+          return `<td>${formatDate(raw)}</td>`;
         }
         return `<td>${raw ?? "—"}</td>`;
       }).join("");

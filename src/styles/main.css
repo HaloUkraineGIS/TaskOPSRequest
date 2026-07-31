@@ -133,42 +133,47 @@ calcite-shell {
   border-left: 1px solid var(--border-subtle);
 }
 
-/* ---------- Layout: 1/3 side panel + 2/3 map ---------- */
+/* ---------- Layout: full-height side panel + map, full-width bottom panel ---------- */
 
-.app-layout {
-  display: grid;
-  grid-template-columns: minmax(340px, 1fr) 2fr;
-  height: calc(100vh - 57px);
-}
-
-.side-panel {
+.app-body {
   display: flex;
   flex-direction: column;
-  background: var(--bg-panel);
-  border-right: 1px solid var(--border-subtle);
+  height: calc(100vh - 57px);
+  min-height: 0;
+}
+
+.app-main {
+  flex: 1;
+  display: flex;
+  min-height: 0;
   overflow: hidden;
 }
 
-.side-panel__section {
+.side-panel {
+  width: 420px;
+  min-width: 300px;
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  min-height: 0;
+  background: var(--bg-panel);
+  overflow: hidden;
 }
 
-.side-panel__section--rows {
-  flex: 1 1 55%;
+.side-panel__zone {
+  padding: 16px 16px 12px;
   border-bottom: 1px solid var(--border-subtle);
-  min-height: 220px;
 }
 
-.side-panel__section--table {
-  flex: 1 1 45%;
-  min-height: 0;
-  transition: flex-basis 0.2s ease;
+.side-panel__zone calcite-label {
+  font-size: 11px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 500;
 }
 
-.side-panel__section--table.is-collapsed {
-  flex: 0 0 auto;
+.required-mark {
+  color: var(--warn);
 }
 
 .side-panel__section-header {
@@ -190,15 +195,6 @@ calcite-shell {
   gap: 8px;
 }
 
-.side-panel__section-header--collapsible {
-  cursor: pointer;
-  user-select: none;
-}
-
-.side-panel__section-header--collapsible:hover h2 {
-  color: var(--text-primary);
-}
-
 .badge {
   font-family: var(--font-mono);
   font-size: 11px;
@@ -206,6 +202,66 @@ calcite-shell {
   color: var(--accent-strong);
   padding: 1px 7px;
   border-radius: 999px;
+}
+
+/* Resizers (drag handles between panels) */
+
+.resizer {
+  flex-shrink: 0;
+  background: transparent;
+  position: relative;
+  z-index: 5;
+}
+
+.resizer::after {
+  content: "";
+  position: absolute;
+  background: var(--border-strong);
+  transition: background 0.15s ease;
+}
+
+.resizer:hover::after,
+.resizer.is-active::after {
+  background: var(--accent);
+}
+
+.resizer.is-disabled {
+  pointer-events: none;
+  opacity: 0.4;
+}
+
+.resizer--vertical {
+  width: 7px;
+  cursor: col-resize;
+}
+
+.resizer--vertical::after {
+  inset: 0;
+  left: 3px;
+  width: 1px;
+}
+
+.resizer--horizontal {
+  height: 7px;
+  cursor: row-resize;
+}
+
+.resizer--horizontal::after {
+  inset: 0;
+  top: 3px;
+  height: 1px;
+}
+
+body.is-resizing-x,
+body.is-resizing-x * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+body.is-resizing-y,
+body.is-resizing-y * {
+  cursor: row-resize !important;
+  user-select: none !important;
 }
 
 /* ---------- Row list (draft tasks) ---------- */
@@ -266,9 +322,16 @@ calcite-shell {
 
 .task-row__fields {
   flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.3fr) minmax(0, 0.9fr);
+  gap: 14px;
+  min-width: 0;
+}
+
+.task-row__col {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -280,14 +343,12 @@ calcite-shell {
   font-weight: 500;
 }
 
-.task-row__checks {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px 12px;
-  margin-top: 2px;
+.task-row__col--checks {
+  gap: 6px;
+  justify-content: center;
 }
 
-.task-row__checks calcite-label {
+.task-row__col--checks calcite-label {
   text-transform: none;
   font-size: 12.5px;
   letter-spacing: normal;
@@ -296,7 +357,7 @@ calcite-shell {
 }
 
 /* CASEVAC has elevated visual weight — the only place the warm accent appears */
-.task-row__checks calcite-label:nth-child(2) {
+.task-row__col--checks calcite-label:nth-child(2) {
   color: var(--warn);
   font-weight: 500;
 }
@@ -308,6 +369,7 @@ calcite-shell {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  margin-top: 2px;
 }
 
 .task-row__remove {
@@ -326,18 +388,59 @@ calcite-shell {
   border-top: 1px solid var(--border-subtle);
 }
 
-/* ---------- Bottom table ---------- */
+/* ---------- Bottom panel: created requests (full width) ---------- */
+
+.bottom-panel {
+  height: 300px;
+  min-height: 44px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-panel);
+  border-top: 1px solid var(--border-subtle);
+  overflow: hidden;
+}
+
+.bottom-panel.is-collapsed {
+  height: 44px !important;
+}
+
+.bottom-panel.is-collapsed .table-wrap {
+  display: none;
+}
+
+.bottom-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px;
+  cursor: pointer;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.bottom-panel__header h2 {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bottom-panel__header:hover h2 {
+  color: var(--text-primary);
+}
 
 .table-wrap {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 0 16px 16px;
-}
-
-.side-panel__section--table.is-collapsed .table-wrap {
-  display: none;
+  padding: 0 20px 16px;
 }
 
 .table-scroll {
@@ -402,6 +505,8 @@ calcite-shell {
 .map-panel {
   position: relative;
   background: var(--bg-base);
+  flex: 1;
+  min-width: 0;
 }
 
 .map-view {
@@ -534,13 +639,16 @@ calcite-shell {
 /* ---------- Responsive fallback (narrow screens) ---------- */
 
 @media (max-width: 900px) {
-  .app-layout {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr;
+  .app-main {
+    flex-direction: column;
   }
   .side-panel {
+    width: 100% !important;
     border-right: none;
     border-bottom: 1px solid var(--border-subtle);
-    max-height: 60vh;
+    max-height: 55vh;
+  }
+  .resizer--vertical {
+    display: none;
   }
 }

@@ -31,18 +31,27 @@
       </div>
     </header>
 
-    <!-- Основний layout: панель зліва (1/3) + карта справа (2/3) -->
-    <div class="app-layout">
-      <!-- ЛІВА ПАНЕЛЬ -->
-      <section class="side-panel" id="sidePanel">
-        <div class="side-panel__section side-panel__section--rows">
+    <!-- Основний контент: ліва панель на всю висоту + карта, знизу — заявки на всю ширину -->
+    <div class="app-body">
+      <div class="app-main">
+        <!-- ЛІВА ПАНЕЛЬ -->
+        <section class="side-panel" id="sidePanel">
+          <div class="side-panel__zone">
+            <calcite-label scale="s">
+              Зона відповідальності <span class="required-mark">*</span>
+              <calcite-select id="zoneSelect">
+                <calcite-option value="" selected disabled>Оберіть зону…</calcite-option>
+              </calcite-select>
+            </calcite-label>
+          </div>
+
           <div class="side-panel__section-header">
             <h2>Нові завдання</h2>
-            <calcite-button id="addRowBtn" icon-start="plus" scale="m" width="auto">Додати завдання</calcite-button>
+            <calcite-button id="addRowBtn" icon-start="plus" scale="m" width="auto" disabled>Додати завдання</calcite-button>
           </div>
           <div class="row-list" id="rowList">
             <div class="row-list__empty" id="rowListEmpty">
-              Немає доданих рядків. Натисніть «Додати завдання», щоб почати.
+              Спочатку оберіть зону відповідальності вище, потім натисніть «Додати завдання».
             </div>
           </div>
           <div class="side-panel__submit">
@@ -50,30 +59,35 @@
               Створити (0)
             </calcite-button>
           </div>
-        </div>
+        </section>
 
-        <div class="side-panel__section side-panel__section--table">
-          <div class="side-panel__section-header side-panel__section-header--collapsible" id="tableToggle">
-            <h2>Створені заявки <span class="badge" id="wrfsCount">0</span></h2>
-            <calcite-icon icon="chevron-up" scale="s" id="tableToggleIcon"></calcite-icon>
-          </div>
-          <div class="table-wrap" id="tableWrap">
-            <div class="table-scroll">
-              <table class="wrfs-table" id="wrfsTable">
-                <thead>
-                  <tr id="wrfsTableHead"></tr>
-                </thead>
-                <tbody id="wrfsTableBody"></tbody>
-              </table>
-            </div>
-            <div class="table-empty" id="tableEmpty" hidden>Заявок ще немає.</div>
-          </div>
-        </div>
-      </section>
+        <div class="resizer resizer--vertical" id="sideResizer"></div>
 
-      <!-- КАРТА -->
-      <section class="map-panel">
-        <div id="mapView" class="map-view"></div>
+        <!-- КАРТА -->
+        <section class="map-panel">
+          <div id="mapView" class="map-view"></div>
+        </section>
+      </div>
+
+      <div class="resizer resizer--horizontal" id="bottomResizer"></div>
+
+      <!-- НИЖНЯ ПАНЕЛЬ: створені заявки, на всю ширину -->
+      <section class="bottom-panel" id="bottomPanel">
+        <div class="bottom-panel__header" id="tableToggle">
+          <h2>Створені заявки <span class="badge" id="wrfsCount">0</span></h2>
+          <calcite-icon icon="chevron-down" scale="s" id="tableToggleIcon"></calcite-icon>
+        </div>
+        <div class="table-wrap" id="tableWrap">
+          <div class="table-scroll">
+            <table class="wrfs-table" id="wrfsTable">
+              <thead>
+                <tr id="wrfsTableHead"></tr>
+              </thead>
+              <tbody id="wrfsTableBody"></tbody>
+            </table>
+          </div>
+          <div class="table-empty" id="tableEmpty" hidden>Заявок ще немає.</div>
+        </div>
       </section>
     </div>
   </calcite-shell>
@@ -83,17 +97,19 @@
     <div class="task-row" data-row-id="">
       <div class="task-row__index"></div>
       <div class="task-row__fields">
-        <calcite-label scale="s">
-          Код завдання
-          <calcite-combobox placeholder="Оберіть task_code" selection-mode="single" class="field-task-code"></calcite-combobox>
-        </calcite-label>
+        <div class="task-row__col task-row__col--code">
+          <calcite-label scale="s">
+            Код завдання
+            <calcite-combobox placeholder="Оберіть task_code" selection-mode="single" class="field-task-code"></calcite-combobox>
+          </calcite-label>
+          <div class="task-row__meta">
+            <!-- Приховані авто-поля з ReFS, показуються тільки як текст-підказка -->
+            <span class="task-row__meta-item field-meta-name"></span>
+            <span class="task-row__meta-item field-meta-coords"></span>
+          </div>
+        </div>
 
-        <calcite-label scale="s">
-          Дата до
-          <calcite-input-date-picker class="field-date-to"></calcite-input-date-picker>
-        </calcite-label>
-
-        <div class="task-row__checks">
+        <div class="task-row__col task-row__col--checks">
           <calcite-label layout="inline" scale="s">
             <calcite-checkbox class="field-taskbook"></calcite-checkbox>
             Книга завдань
@@ -112,10 +128,11 @@
           </calcite-label>
         </div>
 
-        <div class="task-row__meta" hidden>
-          <!-- Приховані авто-поля з ReFS, показуються тільки як текст-підказка -->
-          <span class="task-row__meta-item field-meta-name"></span>
-          <span class="task-row__meta-item field-meta-coords"></span>
+        <div class="task-row__col task-row__col--date">
+          <calcite-label scale="s">
+            Дата до
+            <calcite-input-date-picker class="field-date-to"></calcite-input-date-picker>
+          </calcite-label>
         </div>
       </div>
       <calcite-action class="task-row__remove" icon="trash" text="Видалити рядок" scale="s"></calcite-action>
