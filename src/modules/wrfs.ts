@@ -18,6 +18,25 @@ export async function loadWrfsLayer(): Promise<FeatureLayer> {
   return layer;
 }
 
+/**
+ * ArcGIS-поля типу GUID (esriFieldTypeGUID) вимагають значення у форматі
+ * "{XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX}" (у фігурних дужках). Якщо поле
+ * request_gr_id має звичайний текстовий тип — значення надсилається як є.
+ * Визначаємо тип автоматично зі схеми шару, щоб не залежати від здогадок.
+ */
+function isGuidField(layer: FeatureLayer, fieldName: string): boolean {
+  const field = layer.fields?.find((f) => f.name.toLowerCase() === fieldName.toLowerCase());
+  return field?.type === "guid" || field?.type === "global-id";
+}
+
+function formatRequestGrId(rawUuid: string, layer: FeatureLayer): string {
+  if (isGuidField(layer, "request_gr_id")) {
+    const bare = rawUuid.replace(/[{}]/g, "");
+    return `{${bare.toUpperCase()}}`;
+  }
+  return rawUuid;
+}
+
 /** Читає повний список уже створених заявок для нижньої таблиці (сортовано за найновішими). */
 export async function fetchWrfsRows(): Promise<Record<string, any>[]> {
   const layer = await loadWrfsLayer();
@@ -52,10 +71,11 @@ export interface ApplyEditsSummary {
  */
 export async function submitTaskRows(rows: TaskRow[], requestGrId: string): Promise<ApplyEditsSummary> {
   const layer = await loadWrfsLayer();
+  const grIdValue = formatRequestGrId(requestGrId, layer);
 
   const graphics = rows.map((row) => {
     const attrs: Record<string, any> = {
-      request_gr_id: requestGrId,
+      request_gr_id: grIdValue,
       task_code: row.task_code,
       taskbook: row.taskbook ? 1 : 0,
       casevac: row.casevac ? 1 : 0,
